@@ -48,7 +48,13 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     # Third-party apps
     'rest_framework',
+    # Our apps
+    'accounts',
 ]
+
+# Use our own User model (with a role) instead of Django's default one.
+# This must be set before the first migrate.
+AUTH_USER_MODEL = 'accounts.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
