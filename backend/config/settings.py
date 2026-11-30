@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'rest_framework',
     # Our apps
     'accounts',
+    'restaurant',
 ]
 
 # Use our own User model (with a role) instead of Django's default one.
