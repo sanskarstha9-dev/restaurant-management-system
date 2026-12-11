@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     # Our apps
     'accounts',
     'restaurant',
+    'menu',
 ]
 
 # Use our own User model (with a role) instead of Django's default one.
