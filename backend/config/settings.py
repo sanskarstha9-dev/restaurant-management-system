@@ -150,3 +150,20 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+
+# Django REST Framework
+# Login uses Django sessions (a cookie per device). Every API needs a
+# logged-in user unless a view says otherwise (e.g. the public menu).
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+}
+
+# The React app's address(es), so its POST requests pass the CSRF check.
+# Comma-separated list in .env, e.g. http://localhost:5173,http://192.168.1.10:5173
+CSRF_TRUSTED_ORIGINS = os.getenv('CSRF_TRUSTED_ORIGINS', 'http://localhost:5173').split(',')
