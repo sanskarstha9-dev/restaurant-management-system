@@ -7,4 +7,5 @@ urlpatterns = [
     path('api/', include('restaurant.urls')),
     path('api/', include('menu.urls')),
     path('api/', include('orders.urls')),
+    path('api/', include('billing.urls')),
 ]

@@ -67,7 +67,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
 
     def get_queryset(self):
         orders = Order.objects.select_related('table', 'opened_by').prefetch_related(
-            'items__menu_item', 'items__added_by',
+            'items__menu_item', 'items__added_by', 'items__cancel_requested_by',
         )
         if self.request.user.is_staff_login:
             orders = orders.filter(status=Order.Status.OPEN)

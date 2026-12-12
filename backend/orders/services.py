@@ -184,6 +184,9 @@ def approve_cancel(item_id, user):
         order.status = Order.Status.CANCELLED
         order.closed_at = timezone.now()
         order.save()
+        # An unpaid bill may already have been made. Nobody will pay it now.
+        if hasattr(order, 'bill'):
+            order.bill.delete()
     return order
 
 
