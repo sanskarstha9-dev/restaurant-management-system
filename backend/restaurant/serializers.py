@@ -24,6 +24,23 @@ class RestaurantProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ('updated_at',)
 
 
+class StaffCodeSerializer(serializers.Serializer):
+    """
+    Checks the personal 4-digit code. Every order action includes the code,
+    so it is checked on the server each time. After is_valid(), the staff
+    member is in validated_data['staff'].
+    """
+
+    code = serializers.CharField(write_only=True)
+
+    def validate(self, data):
+        staff = StaffMember.find_by_code(data.pop('code'))
+        if staff is None:
+            raise serializers.ValidationError({'code': 'Wrong staff code.'})
+        data['staff'] = staff
+        return data
+
+
 class StaffMemberSerializer(serializers.ModelSerializer):
     """
     Staff list for the owner and cashier. The code can be written but is

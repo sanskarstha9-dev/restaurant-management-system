@@ -3,10 +3,12 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsOwnerOrCashier, IsOwnerOrReadOnly
+from accounts.permissions import IsOwnerOrCashier, IsOwnerOrReadOnly, IsStaffLogin
 
 from .models import RestaurantProfile, StaffMember
-from .serializers import PublicProfileSerializer, RestaurantProfileSerializer, StaffMemberSerializer
+from .serializers import (
+    PublicProfileSerializer, RestaurantProfileSerializer, StaffCodeSerializer, StaffMemberSerializer,
+)
 
 
 class PublicProfileView(APIView):
@@ -63,3 +65,18 @@ class StaffMemberViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
+
+
+class CheckStaffCodeView(APIView):
+    """
+    POST /api/staff/check-code/ {"code": "1234"}
+    Used by the popup on the tables screen: whose code is this?
+    """
+
+    permission_classes = [IsStaffLogin]
+
+    def post(self, request):
+        serializer = StaffCodeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        staff = serializer.validated_data['staff']
+        return Response({'id': staff.id, 'name': staff.name})
