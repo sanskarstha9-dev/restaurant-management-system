@@ -1,6 +1,9 @@
 import { Route, Routes } from 'react-router'
+import ProtectedRoute from './auth/ProtectedRoute.jsx'
+import AppLayout from './components/AppLayout.jsx'
 import PlaceholderPage from './components/PlaceholderPage.jsx'
 import HomePage from './pages/HomePage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
 // All the pages of the app. Each placeholder is replaced by the real
@@ -11,14 +14,35 @@ export default function App() {
       {/* Public pages, no login */}
       <Route path="/" element={<HomePage />} />
       <Route path="/menu" element={<PlaceholderPage title="Menu" />} />
-      <Route path="/login" element={<PlaceholderPage title="Login" />} />
+      <Route path="/login" element={<LoginPage />} />
 
-      {/* Pages that will need a login */}
-      <Route path="/staff" element={<PlaceholderPage title="Tables" />} />
-      <Route path="/kitchen" element={<PlaceholderPage title="Kitchen" />} />
-      <Route path="/bar" element={<PlaceholderPage title="Bar" />} />
-      <Route path="/cashier" element={<PlaceholderPage title="Cashier" />} />
-      <Route path="/owner" element={<PlaceholderPage title="Owner" />} />
+      {/* Tables screen: the shared staff login */}
+      <Route element={<ProtectedRoute roles={['STAFF']} />}>
+        <Route element={<AppLayout />}>
+          <Route path="/staff" element={<PlaceholderPage title="Tables" />} />
+        </Route>
+      </Route>
+
+      {/* Kitchen and Bar screens: any login */}
+      <Route element={<ProtectedRoute roles={['STAFF', 'CASHIER', 'OWNER']} />}>
+        <Route element={<AppLayout />}>
+          <Route path="/kitchen" element={<PlaceholderPage title="Kitchen" />} />
+          <Route path="/bar" element={<PlaceholderPage title="Bar" />} />
+        </Route>
+      </Route>
+
+      {/* The owner can do everything the cashier can */}
+      <Route element={<ProtectedRoute roles={['CASHIER', 'OWNER']} />}>
+        <Route element={<AppLayout />}>
+          <Route path="/cashier" element={<PlaceholderPage title="Cashier" />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute roles={['OWNER']} />}>
+        <Route element={<AppLayout />}>
+          <Route path="/owner" element={<PlaceholderPage title="Owner" />} />
+        </Route>
+      </Route>
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
