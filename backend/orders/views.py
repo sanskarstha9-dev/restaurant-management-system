@@ -43,7 +43,7 @@ def validated(serializer_class, request):
 
 class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """
-    /api/orders/       GET list (optional ?status=OPEN), POST open a new order
+    /api/orders/       GET list (optional ?status=OPEN and ?table=<id>), POST open a new order
     /api/orders/<id>/  GET one order with its items
     /api/orders/<id>/add-items/   POST {"code", "items": [...]}
     /api/orders/<id>/move-table/  POST {"code", "table"}
@@ -74,6 +74,9 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         order_status = self.request.query_params.get('status')
         if order_status:
             orders = orders.filter(status=order_status)
+        table_id = self.request.query_params.get('table', '')
+        if table_id.isdecimal():
+            orders = orders.filter(table_id=table_id)
         return orders
 
     def create(self, request):

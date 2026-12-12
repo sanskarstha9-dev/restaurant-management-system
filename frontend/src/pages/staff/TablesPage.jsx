@@ -39,7 +39,7 @@ export default function TablesPage() {
   if (!tables) return <LoadStatus error={error} onRetry={reload} />
 
   function openTable({ staffName, code }) {
-    setSession({ tableId: tappedTable.id, staffName, code })
+    setSession({ tableId: tappedTable.id, tableName: tappedTable.name, staffName, code })
     navigate(`/staff/tables/${tappedTable.id}`)
   }
 

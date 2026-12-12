@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './client.js'
 
 /*
@@ -17,15 +17,23 @@ import { api } from './client.js'
 export function useApi(path, { refreshSeconds = 0 } = {}) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
+  const lastRequest = useRef(0)
 
   const reload = useCallback(() => {
+    // Number each request, and only use the answer of the newest one. A slow
+    // old answer must not replace newer data.
+    const thisRequest = ++lastRequest.current
+    const isNewest = () => thisRequest === lastRequest.current
     return api
       .get(path)
       .then((result) => {
+        if (!isNewest()) return
         setData(result)
         setError('')
       })
-      .catch((err) => setError(err.message))
+      .catch((err) => {
+        if (isNewest()) setError(err.message)
+      })
   }, [path])
 
   useEffect(() => {
