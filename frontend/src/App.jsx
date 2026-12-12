@@ -4,6 +4,8 @@ import AppLayout from './components/AppLayout.jsx'
 import PlaceholderPage from './components/PlaceholderPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import MenuPage from './pages/MenuPage.jsx'
+import MenuQrPage from './pages/MenuQrPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
 // All the pages of the app. Each placeholder is replaced by the real
@@ -13,7 +15,7 @@ export default function App() {
     <Routes>
       {/* Public pages, no login */}
       <Route path="/" element={<HomePage />} />
-      <Route path="/menu" element={<PlaceholderPage title="Menu" />} />
+      <Route path="/menu" element={<MenuPage />} />
       <Route path="/login" element={<LoginPage />} />
 
       {/* Tables screen: the shared staff login */}
@@ -35,6 +37,7 @@ export default function App() {
       <Route element={<ProtectedRoute roles={['CASHIER', 'OWNER']} />}>
         <Route element={<AppLayout />}>
           <Route path="/cashier" element={<PlaceholderPage title="Cashier" />} />
+          <Route path="/menu-qr" element={<MenuQrPage />} />
         </Route>
       </Route>
 

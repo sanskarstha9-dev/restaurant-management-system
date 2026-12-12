@@ -1,34 +1,66 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { api } from '../api/client.js'
+import { useApi } from '../api/useApi.js'
+import LoadStatus from '../components/LoadStatus.jsx'
 
-// A simple start: it loads the restaurant name from Django, which shows that
-// the frontend and backend are connected. The full home page comes later.
+// One line of the details list. Shows nothing if the owner left it empty.
+function Detail({ label, children }) {
+  if (!children) return null
+  return (
+    <div className="py-4 sm:flex">
+      <dt className="text-sm text-stone-600 sm:w-40 sm:text-base">{label}</dt>
+      <dd className="font-medium break-words">{children}</dd>
+    </div>
+  )
+}
+
+// The public home page. Everything on it comes from the restaurant profile,
+// which the owner can edit.
 export default function HomePage() {
-  const [profile, setProfile] = useState(null)
-  const [error, setError] = useState('')
+  const { data: profile, error, reload } = useApi('/public/profile/')
 
-  useEffect(() => {
-    api
-      .get('/public/profile/')
-      .then(setProfile)
-      .catch((err) => setError(err.message))
-  }, [])
+  if (!profile) return <LoadStatus error={error} onRetry={reload} />
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      {error && <p className="text-red-700">{error}</p>}
-      {!error && !profile && <p className="text-stone-600">Loading...</p>}
-      {profile && <h1 className="text-3xl font-bold">{profile.name}</h1>}
+    <>
+      <header className="bg-orange-800 text-white">
+        <div className="mx-auto max-w-3xl px-6 pt-16 pb-12">
+          <h1 className="text-4xl font-bold text-balance sm:text-5xl">{profile.name}</h1>
+          {profile.about && (
+            <p className="mt-4 max-w-prose text-lg whitespace-pre-line text-orange-50">{profile.about}</p>
+          )}
+          <Link
+            to="/menu"
+            className="mt-8 inline-flex min-h-12 items-center rounded-lg bg-white px-6 text-lg font-semibold text-orange-900 hover:bg-orange-100"
+          >
+            View menu
+          </Link>
+        </div>
+      </header>
 
-      <nav className="mt-6 flex gap-3">
-        <Link to="/menu" className="rounded-lg bg-orange-700 px-4 py-2 font-medium text-white">
-          View menu
+      <main className="mx-auto max-w-3xl px-6 py-6">
+        <dl className="divide-y divide-stone-200">
+          <Detail label="Opening hours">{profile.opening_hours}</Detail>
+          <Detail label="Address">{profile.address}</Detail>
+          <Detail label="Phone">
+            {profile.phone && (
+              <a href={`tel:${profile.phone}`} className="text-orange-800 underline">
+                {profile.phone}
+              </a>
+            )}
+          </Detail>
+          <Detail label="Email">
+            {profile.email && (
+              <a href={`mailto:${profile.email}`} className="text-orange-800 underline">
+                {profile.email}
+              </a>
+            )}
+          </Detail>
+        </dl>
+
+        <Link to="/login" className="mt-6 inline-flex min-h-11 items-center text-stone-600 underline">
+          Staff login
         </Link>
-        <Link to="/login" className="rounded-lg border border-stone-300 px-4 py-2 font-medium">
-          Login
-        </Link>
-      </nav>
-    </main>
+      </main>
+    </>
   )
 }
