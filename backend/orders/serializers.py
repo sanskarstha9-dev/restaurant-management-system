@@ -3,7 +3,7 @@ from rest_framework import serializers
 from menu.models import MenuItem
 from restaurant.serializers import StaffCodeSerializer
 
-from .models import DiningTable, Order, OrderItem
+from .models import DiningTable, Order, OrderChangeLog, OrderItem
 
 
 class DiningTableSerializer(serializers.ModelSerializer):
@@ -32,12 +32,13 @@ class OrderItemSerializer(serializers.ModelSerializer):
     station = serializers.CharField(source='menu_item.station')
     line_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     added_by = serializers.CharField(source='added_by.name')
+    cancel_requested_by = serializers.CharField(source='cancel_requested_by.name', default=None)
 
     class Meta:
         model = OrderItem
         fields = (
             'id', 'menu_item', 'name', 'station', 'quantity', 'unit_price', 'line_total',
-            'note', 'status', 'added_by', 'created_at',
+            'note', 'status', 'added_by', 'created_at', 'cancel_reason', 'cancel_requested_by',
         )
 
 
@@ -53,6 +54,15 @@ class OrderSerializer(serializers.ModelSerializer):
             'id', 'table', 'table_name', 'guest_count', 'status', 'opened_by',
             'created_at', 'closed_at', 'subtotal', 'items',
         )
+
+
+class OrderChangeLogSerializer(serializers.ModelSerializer):
+    action_name = serializers.CharField(source='get_action_display')
+    done_by = serializers.CharField()
+
+    class Meta:
+        model = OrderChangeLog
+        fields = ('id', 'action', 'action_name', 'details', 'done_by', 'created_at')
 
 
 # ----- Changing orders (what the staff screen sends) -----
@@ -73,3 +83,15 @@ class OpenOrderSerializer(StaffCodeSerializer):
     table = serializers.IntegerField()
     guest_count = serializers.IntegerField(min_value=1, max_value=500)
     items = NewItemSerializer(many=True, allow_empty=False)
+
+
+class AddItemsSerializer(StaffCodeSerializer):
+    items = NewItemSerializer(many=True, allow_empty=False)
+
+
+class MoveTableSerializer(StaffCodeSerializer):
+    table = serializers.IntegerField()
+
+
+class RequestCancelSerializer(StaffCodeSerializer):
+    reason = serializers.CharField(max_length=200)

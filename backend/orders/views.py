@@ -1,13 +1,17 @@
 from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from accounts.permissions import IsOwnerOrCashierOrReadOnly, IsStaffLogin
+from accounts.permissions import IsOwner, IsOwnerOrCashier, IsOwnerOrCashierOrReadOnly, IsStaffLogin
 from menu.views import ProtectedDeleteMixin
 
 from . import services
 from .models import DiningTable, Order
-from .serializers import DiningTableSerializer, OpenOrderSerializer, OrderSerializer
+from .serializers import (
+    AddItemsSerializer, DiningTableSerializer, MoveTableSerializer, OpenOrderSerializer,
+    OrderChangeLogSerializer, OrderSerializer, RequestCancelSerializer,
+)
 
 
 class DiningTableViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
@@ -30,10 +34,20 @@ class DiningTableViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         return tables
 
 
+def validated(serializer_class, request):
+    """Check the request body and return the clean values (or send a 400 error)."""
+    serializer = serializer_class(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    return serializer.validated_data
+
+
 class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """
     /api/orders/       GET list (optional ?status=OPEN), POST open a new order
     /api/orders/<id>/  GET one order with its items
+    /api/orders/<id>/add-items/   POST {"code", "items": [...]}
+    /api/orders/<id>/move-table/  POST {"code", "table"}
+    /api/orders/<id>/changes/     GET the change log (owner only)
 
     The staff login only sees open orders. The owner and cashier see all.
     Opening an order needs the staff login and a staff code:
@@ -47,6 +61,8 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         # Reading is for any login. Changing an order is for the staff screen.
         if self.action in ('list', 'retrieve'):
             return [IsAuthenticated()]
+        if self.action == 'changes':
+            return [IsOwner()]
         return [IsStaffLogin()]
 
     def get_queryset(self):
@@ -61,8 +77,51 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         return orders
 
     def create(self, request):
-        serializer = OpenOrderSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        data = serializer.validated_data
+        data = validated(OpenOrderSerializer, request)
         order = services.open_order(data['table'], data['guest_count'], data['items'], data['staff'])
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['post'], url_path='add-items')
+    def add_items(self, request, pk=None):
+        data = validated(AddItemsSerializer, request)
+        order = services.add_items(self.get_object().pk, data['items'], data['staff'])
+        return Response(OrderSerializer(order).data)
+
+    @action(detail=True, methods=['post'], url_path='move-table')
+    def move_table(self, request, pk=None):
+        data = validated(MoveTableSerializer, request)
+        order = services.move_table(self.get_object().pk, data['table'], data['staff'])
+        return Response(OrderSerializer(order).data)
+
+    @action(detail=True)
+    def changes(self, request, pk=None):
+        logs = self.get_object().change_logs.select_related('staff_member', 'user')
+        return Response(OrderChangeLogSerializer(logs, many=True).data)
+
+
+class OrderItemViewSet(viewsets.ViewSet):
+    """
+    Cancelling one item of an order. Each action returns the whole order.
+
+    /api/order-items/<id>/request-cancel/  POST {"code", "reason"} (staff)
+    /api/order-items/<id>/approve-cancel/  POST (cashier or owner)
+    /api/order-items/<id>/reject-cancel/   POST (cashier or owner)
+    """
+
+    lookup_value_regex = r'\d+'  # the id must be a number
+
+    @action(detail=True, methods=['post'], url_path='request-cancel', permission_classes=[IsStaffLogin])
+    def request_cancel(self, request, pk=None):
+        data = validated(RequestCancelSerializer, request)
+        order = services.request_cancel(pk, data['reason'], data['staff'])
+        return Response(OrderSerializer(order).data)
+
+    @action(detail=True, methods=['post'], url_path='approve-cancel', permission_classes=[IsOwnerOrCashier])
+    def approve_cancel(self, request, pk=None):
+        order = services.approve_cancel(pk, request.user)
+        return Response(OrderSerializer(order).data)
+
+    @action(detail=True, methods=['post'], url_path='reject-cancel', permission_classes=[IsOwnerOrCashier])
+    def reject_cancel(self, request, pk=None):
+        order = services.reject_cancel(pk, request.user)
+        return Response(OrderSerializer(order).data)
