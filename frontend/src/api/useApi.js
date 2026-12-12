@@ -7,8 +7,14 @@ import { api } from './client.js'
  *   const { data, error, reload } = useApi('/public/menu/')
  *
  * data is null until the first answer arrives. error is '' when all is well.
+ *
+ * For live screens, give a number of seconds to load it again and again:
+ *
+ *   useApi('/tables/', { refreshSeconds: 4 })
+ *
+ * If one refresh fails, the old data stays on the screen and error is set.
  */
-export function useApi(path) {
+export function useApi(path, { refreshSeconds = 0 } = {}) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
 
@@ -24,7 +30,10 @@ export function useApi(path) {
 
   useEffect(() => {
     reload()
-  }, [reload])
+    if (!refreshSeconds) return
+    const timer = setInterval(reload, refreshSeconds * 1000)
+    return () => clearInterval(timer) // stop when the page is closed
+  }, [reload, refreshSeconds])
 
   return { data, error, reload }
 }

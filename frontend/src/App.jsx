@@ -7,6 +7,9 @@ import LoginPage from './pages/LoginPage.jsx'
 import MenuPage from './pages/MenuPage.jsx'
 import MenuQrPage from './pages/MenuQrPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
+import OrderPage from './pages/staff/OrderPage.jsx'
+import StaffArea from './pages/staff/StaffArea.jsx'
+import TablesPage from './pages/staff/TablesPage.jsx'
 
 // All the pages of the app. Each placeholder is replaced by the real
 // page on its day in the plan.
@@ -21,7 +24,10 @@ export default function App() {
       {/* Tables screen: the shared staff login */}
       <Route element={<ProtectedRoute roles={['STAFF']} />}>
         <Route element={<AppLayout />}>
-          <Route path="/staff" element={<PlaceholderPage title="Tables" />} />
+          <Route path="/staff" element={<StaffArea />}>
+            <Route index element={<TablesPage />} />
+            <Route path="tables/:tableId" element={<OrderPage />} />
+          </Route>
         </Route>
       </Route>
 
