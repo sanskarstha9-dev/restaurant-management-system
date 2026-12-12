@@ -38,11 +38,14 @@ class IsStaffLogin(HasRole):
     allowed_roles = (User.Role.STAFF,)
 
 
-class IsOwnerOrReadOnly(BasePermission):
+class ReadOnlyUnlessRole(BasePermission):
     """
-    Any logged-in user can read (GET), but only the owner can
-    create, change or delete. Used for the menu and the profile.
+    Base class: any logged-in user can read (GET), but only the roles in
+    write_roles can create, change or delete.
     """
+
+    write_roles = ()
+    message = 'You do not have permission to do this.'
 
     def has_permission(self, request, view):
         user = request.user
@@ -50,4 +53,14 @@ class IsOwnerOrReadOnly(BasePermission):
             return False
         if request.method in SAFE_METHODS:
             return True
-        return user.role == User.Role.OWNER
+        return user.role in self.write_roles
+
+
+class IsOwnerOrReadOnly(ReadOnlyUnlessRole):
+    """Used for the menu and the profile."""
+    write_roles = (User.Role.OWNER,)
+
+
+class IsOwnerOrCashierOrReadOnly(ReadOnlyUnlessRole):
+    """Used for table setup."""
+    write_roles = (User.Role.OWNER, User.Role.CASHIER)

@@ -123,6 +123,13 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# The first hasher is used for login passwords. The others are only used when
+# asked for by name; ours is for the 4-digit staff codes (see restaurant/hashers.py).
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+    'restaurant.hashers.StaffCodeHasher',
+]
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/

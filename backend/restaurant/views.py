@@ -1,11 +1,12 @@
+from rest_framework import viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsOwnerOrReadOnly
+from accounts.permissions import IsOwnerOrCashier, IsOwnerOrReadOnly
 
-from .models import RestaurantProfile
-from .serializers import PublicProfileSerializer, RestaurantProfileSerializer
+from .models import RestaurantProfile, StaffMember
+from .serializers import PublicProfileSerializer, RestaurantProfileSerializer, StaffMemberSerializer
 
 
 class PublicProfileView(APIView):
@@ -44,3 +45,21 @@ class RestaurantProfileView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+
+class StaffMemberViewSet(viewsets.ModelViewSet):
+    """
+    /api/staff/       GET list, POST create {"name": "...", "code": "1234"}
+    /api/staff/<id>/  GET, PATCH (new name, new code, or is_active)
+
+    Owner and cashier only. There is no DELETE: staff who leave are
+    deactivated, because old orders still point to them.
+    """
+
+    queryset = StaffMember.objects.select_related('created_by')
+    serializer_class = StaffMemberSerializer
+    permission_classes = [IsOwnerOrCashier]
+    http_method_names = ['get', 'post', 'patch', 'head', 'options']
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)

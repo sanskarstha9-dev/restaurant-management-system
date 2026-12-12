@@ -37,7 +37,7 @@ class StaffMember(models.Model):
     @staticmethod
     def validate_code(code):
         """A code must be exactly 4 digits, for example '0427'."""
-        if not (isinstance(code, str) and len(code) == 4 and code.isdigit()):
+        if not (isinstance(code, str) and len(code) == 4 and code.isascii() and code.isdigit()):
             raise ValidationError('The staff code must be exactly 4 digits.')
 
     def set_code(self, code):
@@ -46,7 +46,7 @@ class StaffMember(models.Model):
         others = StaffMember.objects.filter(is_active=True).exclude(pk=self.pk)
         if any(other.check_code(code) for other in others):
             raise ValidationError('This code is already used by another staff member.')
-        self.code_hash = make_password(code)
+        self.code_hash = make_password(code, hasher='staff_code')
 
     def check_code(self, code):
         """True if the given code matches this staff member's code."""
