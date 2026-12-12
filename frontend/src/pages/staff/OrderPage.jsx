@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useOutletContext, useParams } from 'react-router'
+import { Link, Navigate, useNavigate, useOutletContext, useParams } from 'react-router'
 import { useApi } from '../../api/useApi.js'
 import LoadStatus from '../../components/LoadStatus.jsx'
 import NewItems from './NewItems.jsx'
@@ -17,35 +17,66 @@ export default function OrderPage() {
   return <TableOrder session={session} />
 }
 
-// A free table shows the menu to start an order. An occupied table shows its order.
+// A free table shows the menu to start an order. An occupied table shows its
+// order, and "Add items" opens the menu again.
 function TableOrder({ session }) {
   const { data: orders, error, reload } = useApi(`/orders/?status=OPEN&table=${session.tableId}`, {
     refreshSeconds: 4,
   })
   const [cart, setCart] = useState([])
+  const [isAdding, setIsAdding] = useState(false)
   const [message, setMessage] = useState('')
+  const navigate = useNavigate()
 
   if (!orders) return <LoadStatus error={error} onRetry={reload} />
 
   const order = orders[0] // a table has at most one open order
 
+  // Also keep showing the menu when the cart has items: if somebody else opens
+  // this table meanwhile, the picked items are not lost but added to that order.
+  const showMenu = !order || isAdding || cart.length > 0
+
   async function handleSent() {
     await reload() // get the order first, so the menu does not flash up again
     setCart([])
+    setIsAdding(false)
     setMessage('Sent to the kitchen and bar.')
   }
 
-  function handleBack(event) {
-    if (cart.length > 0 && !window.confirm('Leave without sending these items?')) {
-      event.preventDefault()
-    }
+  function handleAddItems() {
+    setMessage('')
+    setIsAdding(true)
+  }
+
+  function handleChanged(newMessage) {
+    setMessage(newMessage)
+    reload()
+  }
+
+  function handleMoved(newTable) {
+    navigate('/staff', { state: { message: `${session.tableName} moved to ${newTable.name}.` } })
+  }
+
+  // True if there is nothing to lose, or they agree to lose it.
+  function canLeaveCart() {
+    return cart.length === 0 || window.confirm('Leave without sending these items?')
+  }
+
+  function handleBackToTables(event) {
+    if (!canLeaveCart()) event.preventDefault()
+  }
+
+  function handleBackToOrder() {
+    if (!canLeaveCart()) return
+    setCart([])
+    setIsAdding(false)
   }
 
   return (
     <main className="mx-auto max-w-3xl px-6 pt-4 pb-6">
       <Link
         to="/staff"
-        onClick={handleBack}
+        onClick={handleBackToTables}
         className="inline-flex min-h-11 items-center text-orange-800 underline"
       >
         Back to tables
@@ -63,10 +94,26 @@ function TableOrder({ session }) {
         <p role="status" className="mt-3 rounded-lg bg-green-100 p-3 text-green-900">{message}</p>
       )}
 
-      {order ? (
-        <OrderDetails order={order} />
+      {showMenu ? (
+        <>
+          {order && (
+            <p className="mt-1 text-stone-600">
+              Adding to order #{order.id}.{' '}
+              <button type="button" onClick={handleBackToOrder} className="min-h-11 text-orange-800 underline">
+                Back to order
+              </button>
+            </p>
+          )}
+          <NewItems session={session} order={order} cart={cart} setCart={setCart} onSent={handleSent} />
+        </>
       ) : (
-        <NewItems session={session} cart={cart} setCart={setCart} onSent={handleSent} />
+        <OrderDetails
+          order={order}
+          code={session.code}
+          onAddItems={handleAddItems}
+          onChanged={handleChanged}
+          onMoved={handleMoved}
+        />
       )}
     </main>
   )

@@ -1,13 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useOutletContext } from 'react-router'
+import { useLocation, useNavigate, useOutletContext } from 'react-router'
 import { useApi } from '../../api/useApi.js'
 import LoadStatus from '../../components/LoadStatus.jsx'
+import { sortByName } from '../../utils/sortByName.js'
 import CodeDialog from './CodeDialog.jsx'
-
-// Sort by name the way people count: T1, T2, T10 (not T1, T10, T2).
-function byName(a, b) {
-  return a.name.localeCompare(b.name, undefined, { numeric: true })
-}
 
 function TableButton({ table, onClick }) {
   const colors = table.is_occupied
@@ -29,6 +25,7 @@ export default function TablesPage() {
   const { data: tables, error, reload } = useApi('/tables/', { refreshSeconds: 4 })
   const [tappedTable, setTappedTable] = useState(null)
   const navigate = useNavigate()
+  const message = useLocation().state?.message // e.g. after moving a table
 
   // Back on this screen: forget the last code, so the next person who taps a
   // table has to enter their own.
@@ -56,12 +53,15 @@ export default function TablesPage() {
           {error} This list may be out of date.
         </p>
       )}
+      {message && (
+        <p role="status" className="mt-3 rounded-lg bg-green-100 p-3 text-green-900">{message}</p>
+      )}
       {tables.length === 0 && (
         <p className="mt-6">There are no tables yet. The owner or cashier can add them.</p>
       )}
 
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {[...tables].sort(byName).map((table) => (
+        {sortByName(tables).map((table) => (
           <li key={table.id}>
             <TableButton table={table} onClick={() => setTappedTable(table)} />
           </li>

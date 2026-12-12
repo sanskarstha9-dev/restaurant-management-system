@@ -15,8 +15,11 @@ const primaryButton =
  *
  * The cart is a list of lines: { menuItem: 5, name, price, quantity, note }.
  * It is kept by OrderPage. Nothing is saved in Django until "Send".
+ *
+ * With an order the items are added to it. Without one a new order is opened,
+ * which also needs the number of guests.
  */
-export default function NewItems({ session, cart, setCart, onSent }) {
+export default function NewItems({ session, order, cart, setCart, onSent }) {
   const { data: categories, error: menuError, reload: reloadMenu } = useApi('/public/menu/')
   const [isReviewing, setIsReviewing] = useState(false)
   const [guestCount, setGuestCount] = useState('')
@@ -58,12 +61,16 @@ export default function NewItems({ session, cart, setCart, onSent }) {
       note: line.note,
     }))
     try {
-      await api.post('/orders/', {
-        code: session.code,
-        table: session.tableId,
-        guest_count: Number(guestCount),
-        items,
-      })
+      if (order) {
+        await api.post(`/orders/${order.id}/add-items/`, { code: session.code, items })
+      } else {
+        await api.post('/orders/', {
+          code: session.code,
+          table: session.tableId,
+          guest_count: Number(guestCount),
+          items,
+        })
+      }
       await onSent()
     } catch (err) {
       // With no answer we cannot know if Django saved it, so warn about sending twice.
@@ -137,21 +144,23 @@ export default function NewItems({ session, cart, setCart, onSent }) {
       </ul>
 
       <div className="border-t border-stone-300 pt-4">
-        <label className="flex items-center justify-between gap-4 font-medium">
-          Number of guests
-          <input
-            type="number"
-            inputMode="numeric"
-            min="1"
-            max="500"
-            required
-            value={guestCount}
-            onChange={(event) => setGuestCount(event.target.value)}
-            className="h-11 w-24 rounded-lg border border-stone-300 bg-white px-3 text-center text-lg"
-          />
-        </label>
-        <p className="mt-4 flex justify-between text-lg font-bold">
-          <span>Total before VAT</span>
+        {!order && (
+          <label className="mb-4 flex items-center justify-between gap-4 font-medium">
+            Number of guests
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max="500"
+              required
+              value={guestCount}
+              onChange={(event) => setGuestCount(event.target.value)}
+              className="h-11 w-24 rounded-lg border border-stone-300 bg-white px-3 text-center text-lg"
+            />
+          </label>
+        )}
+        <p className="flex justify-between text-lg font-bold">
+          <span>{order ? 'New items before VAT' : 'Total before VAT'}</span>
           <span>{formatMoney(total)}</span>
         </p>
         {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
